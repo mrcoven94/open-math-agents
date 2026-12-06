@@ -24,8 +24,9 @@ theorem exponent_of_fifty_five {k p : ℕ} (hk : k ≠ 0) (hp : p.Prime)
   have hm1 : x^m=x := by omega
   have hmone := (Nat.pow_eq_self_iff (by omega : 1<x)).mp hm1
   simp [hmone]
-theorem matching_exponent {k : ℕ} (hk : 0 < k)
-    (he : primeSignature (55^k + 1) = primeSignature 55) : ∃ s : ℕ, k = 2^s := by
+private theorem two_times_prime {k : ℕ}
+    (he : primeSignature (55^k + 1) = primeSignature 55) :
+    ∃ p : ℕ, p.Prime ∧ 55^k + 1 = 2*p := by
   let n := 55^k + 1
   have h55 : primeSignature 55 = {1,1} := by
     have h5 : Nat.Prime 5 := by decide
@@ -59,7 +60,33 @@ theorem matching_exponent {k : ℕ} (hk : 0 < k)
   rw [hpair] at htwo
   simp only [Finset.mem_insert, Finset.mem_singleton] at htwo
   rcases htwo with rfl | rfl
-  · exact exponent_of_fifty_five hk.ne' (Nat.mem_primeFactors.mp hv).1 hprod
-  · exact exponent_of_fifty_five hk.ne' (Nat.mem_primeFactors.mp hu).1 (by simpa [mul_comm] using hprod)
+  · exact ⟨v, (Nat.mem_primeFactors.mp hv).1, hprod⟩
+  · exact ⟨u, (Nat.mem_primeFactors.mp hu).1, by simpa [mul_comm] using hprod⟩
+theorem matching_exponent {k : ℕ} (hk : 0 < k)
+    (he : primeSignature (55^k + 1) = primeSignature 55) : ∃ s : ℕ, k = 2^s := by
+  obtain ⟨p, hp, heq⟩ := two_times_prime he
+  exact exponent_of_fifty_five hk.ne' hp heq
+
+/-- Concrete divisors of the nine possible cofactors for exponents below 512. -/
+private def divisorFor (s : ℕ) : ℕ :=
+  [2, 17, 41, 5203937, 97, 18049, 41579521, 257, 39937].getD s 0
+
+theorem no_match_below_512 {k : ℕ} (hk : 0 < k) (hbound : k < 512) :
+    primeSignature (55^k + 1) ≠ primeSignature 55 := by
+  intro he
+  obtain ⟨p, hp, heq⟩ := two_times_prime he
+  obtain ⟨s, rfl⟩ := matching_exponent hk he
+  have hsmall : s < 9 := by
+    by_contra! hs
+    have h := Nat.pow_le_pow_right (by decide : 0 < 2) hs
+    omega
+  let q := (55^(2^s) + 1)/2
+  have hqp : q = p := by dsimp [q]; omega
+  have certificate : divisorFor s ∣ q ∧ 2 ≤ divisorFor s ∧ divisorFor s < q := by
+    dsimp [q]
+    interval_cases s <;> decide +kernel
+  exact Nat.not_prime_of_dvd_of_lt certificate.1 certificate.2.1 certificate.2.2 (hqp.symm ▸ hp)
+
 #print axioms matching_exponent
+#print axioms no_match_below_512
 end Laplace.A087318
