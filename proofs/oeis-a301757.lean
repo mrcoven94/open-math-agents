@@ -321,12 +321,23 @@ theorem all_position_values (f : Fin 9 → ℕ) :
 
 private def witness97 : Fin 9 → ℕ := ![1, 2, 21, 53, 79, 85, 90, 95, 97]
 
+private theorem values_bound (e : Position → ℕ) :
+    (determinantValues e).ncard ≤ 10080 :=
+  LaplaceDetUpper.upper e
+
+private theorem count_from_lower (f : Fin 9 → ℕ)
+    (hl : 10080 ≤ ((List.ofFn f).permutations.map laplacePatternDet).toFinset.card) :
+    (determinantValues (fun p => f (posIndex p))).ncard = 10080 := by
+  have hc := congrArg Set.ncard (all_position_values f)
+  rw [Set.ncard_coe_finset] at hc
+  exact Nat.le_antisymm (values_bound (fun p => f (posIndex p))) (hl.trans_eq hc.symm)
+
 /-- All 10,080 signed values occur among the rearrangements of this particular list. -/
 theorem witness97_count :
     (determinantValues (fun p => witness97 (posIndex p))).ncard = 10080 := by
-  apply Nat.le_antisymm (LaplaceDetUpper.upper _)
-  rw [all_position_values, Set.ncard_coe_finset]
-  exact checked_lower
+  have hlist : List.ofFn witness97 = entries97 := rfl
+  apply count_from_lower witness97
+  exact hlist.symm ▸ checked_lower
 
 /-- The original proposed bound is too large. This argument only needs an example below 99. -/
 theorem minimum99_false : ¬ (type_of% @OMA.S_oeis_a301757.main) := by
